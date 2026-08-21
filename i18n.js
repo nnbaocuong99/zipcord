@@ -1,6 +1,10 @@
 // i18n.js — từ điển đa ngôn ngữ dùng chung cho popup.js và content.js.
 // Được nạp TRƯỚC các file kia trong cùng "world" nên các hàm/biến ở đây
 // (I18N, dmdT, dmdGetLang, dmdSetLang) có sẵn để dùng luôn, không cần import.
+//
+// i18n.js — shared multi-language dictionary used by popup.js and content.js.
+// Loaded BEFORE the other files in the same "world", so the functions/variables
+// here (I18N, dmdT, dmdGetLang, dmdSetLang) are ready to use right away, no import needed.
 
 const I18N = {
   vi: {

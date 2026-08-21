@@ -5,6 +5,15 @@
 // quét lịch sử tin nhắn của kênh hiện tại bằng Discord API (đi lùi từ tin
 // nhắn mới nhất về đến tin nhắn cũ nhất), tìm ảnh/video, rồi nhờ background.js
 // tải xuống đúng file gốc (không qua resize/nén).
+//
+// content.js — runs in the "isolated world" on every discord.com/channels/* page
+// (i18n.js is loaded before this file, so dmdT/dmdGetLang can be used directly)
+//
+// Job: receive Start/Stop commands from the popup, get the token through
+// content-main.js, scan the current channel's message history via the
+// Discord API (walking backward from the newest message to the oldest),
+// find images/videos, then ask background.js to download the original
+// file (no resizing/compression).
 
 const DMD_API_BASE = 'https://discord.com/api/v10';
 
@@ -42,6 +51,7 @@ function guessChannelName() {
 }
 
 // --- Lấy token qua content-main.js (world: MAIN), có fallback token thủ công ---
+// --- Get the token via content-main.js (world: MAIN), with a manual-token fallback ---
 function requestAutoToken() {
   return new Promise((resolve) => {
     const timeout = setTimeout(() => resolve(null), 3000);
@@ -65,6 +75,7 @@ async function getToken() {
 }
 
 // --- Phân loại & trích xuất media ---
+// --- Classify & extract media ---
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|svg|avif)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mov|mkv|avi|m4v)$/i;
 
@@ -85,6 +96,9 @@ function extractMedia(message) {
     if (!type) continue;
     // att.url là link CDN GỐC do Discord trả về trong API — không phải bản
     // thu nhỏ hiển thị trong DOM — nên tải từ đây luôn giữ đúng chất lượng gốc.
+    // att.url is the ORIGINAL CDN link returned by Discord's API — not the
+    // downscaled version shown in the DOM — so downloading from here always
+    // keeps the original quality.
     items.push({ url: att.url, filename: att.filename, type, messageId: message.id, timestamp: ts });
   }
 
@@ -100,6 +114,7 @@ function extractMedia(message) {
 }
 
 // --- Gọi API có tôn trọng rate limit ---
+// --- Call the API while respecting rate limits ---
 async function fetchWithRateLimit(url, token) {
   for (;;) {
     const res = await fetch(url, { headers: { Authorization: token } });
@@ -144,6 +159,7 @@ async function persistProgress() {
 }
 
 // --- Vòng lặp quét chính ---
+// --- Main scan loop ---
 async function runScan(options) {
   if (state.running) return;
 
@@ -234,6 +250,7 @@ async function runScan(options) {
 }
 
 // --- Panel nổi hiển thị tiến trình ngay trên trang Discord ---
+// --- Floating panel showing progress right on the Discord page ---
 let panelEl = null;
 
 function panelLabels() {
@@ -292,6 +309,7 @@ function setStatus(text) {
 }
 
 // --- Giao tiếp với popup ---
+// --- Communication with the popup ---
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.action === 'DMD_START') {
     runScan(msg.options || { wantImages: true, wantVideos: true }).catch((err) =>

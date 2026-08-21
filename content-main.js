@@ -13,6 +13,24 @@
 //
 // Token không được gửi đi đâu ngoài tab của bạn — chỉ trả về qua postMessage
 // nội bộ khi content.js chủ động hỏi.
+//
+// content-main.js
+// Runs in "world: MAIN" — the real JS context of the Discord page.
+//
+// MAIN METHOD: watch the actual requests the Discord client itself sends
+// (fetch/XHR to discord.com/api) and read back their Authorization header.
+// This is far more reliable than probing Discord's internal code structure
+// (webpack), because it doesn't depend on how Discord names its internal
+// variables/modules — as long as the client keeps calling the API normally,
+// it will always be caught (otherwise Discord Web wouldn't even work for
+// you either).
+//
+// FALLBACK METHOD: probe internal modules (webpack) — only used if, for
+// some reason, no request has been captured yet by the time "Start scan"
+// is clicked.
+//
+// The token is never sent anywhere outside your tab — it's only returned
+// via an internal postMessage when content.js actively asks for it.
 
 let capturedToken = null;
 
@@ -36,6 +54,7 @@ window.fetch = function (input, init) {
     }
   } catch (e) {
     /* im lặng bỏ qua, không ảnh hưởng request thật */
+    /* silently ignore — doesn't affect the real request */
   }
   return originalFetch.apply(this, arguments);
 };
@@ -60,6 +79,7 @@ XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
     }
   } catch (e) {
     /* im lặng bỏ qua */
+    /* silently ignore */
   }
   return originalSetRequestHeader.apply(this, arguments);
 };
