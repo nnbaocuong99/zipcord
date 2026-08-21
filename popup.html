@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>Discord Media Downloader</title>
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>📥 Discord Media Downloader</h1>
+    <p class="subtitle">Tải toàn bộ ảnh &amp; video của kênh đang mở</p>
+  </header>
+
+  <div id="notOnDiscord" class="notice hidden">
+    Hãy mở một kênh Discord (discord.com/channels/...) trong tab hiện tại, rồi mở lại extension này.
+  </div>
+
+  <div id="mainPanel">
+    <div id="channelInfo" class="channel-info"></div>
+
+    <div class="options">
+      <label class="checkbox"><input type="checkbox" id="wantImages" checked /> Ảnh</label>
+      <label class="checkbox"><input type="checkbox" id="wantVideos" checked /> Video</label>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span id="statScanned">0</span><label>Tin nhắn đã quét</label></div>
+      <div class="stat"><span id="statFound">0</span><label>Media tìm thấy</label></div>
+    </div>
+
+    <div id="statusText" class="status">Đang tải...</div>
+
+    <button id="startBtn" class="primary hidden">Bắt đầu quét kênh này</button>
+    <button id="stopBtn" class="secondary hidden">Dừng quét</button>
+    <button id="restartBtn" class="text-link hidden">Quét lại từ đầu (bỏ tiến trình cũ)</button>
+
+    <details class="advanced">
+      <summary>Nâng cao: dán token thủ công</summary>
+      <input type="password" id="manualToken" placeholder="Dán token Discord vào đây" />
+      <button id="saveTokenBtn" class="secondary small">Lưu token</button>
+    </details>
+  </div>
+
+  <footer>File lưu tại: Downloads / Discord Downloads / {tên kênh}</footer>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>
