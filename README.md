@@ -1,10 +1,11 @@
-# Zipcord
+# Zipcord <img width="26" height="26" alt="icon48" src="https://github.com/user-attachments/assets/bc7b1604-38f7-4d2c-bc3a-030b353f648e" />
+
 > [!IMPORTANT]
 > - *This extension is currently still under development, so it may contain various bugs and issues. I would greatly appreciate your feedback and suggestions at `nnbaocuong99@gmail.com`.*
 > - *Store link for the extension: updating*
 > - *Re-uploading, stealing, copying, or rebranding this extension under any form is strictly prohibited*
 
-# About the extention
+## About the extention
 ### How it works?
 ***About*** 
 - Zipcord is a browser extension for Edge/Chrome/Brave - (Manifest V3) that scans and downloads **all images and videos** within a specific Discord channel from the newest messages backwards to the oldest while preserving the original file quality. 
@@ -50,7 +51,7 @@
 
 ---
 
-# Vietnamese version
+## Vietnamese version
 
 > [!IMPORTANT]
 > - *Extension này hiện vẫn đang trong quá trình phát triển, nên có thể còn tồn tại nhiều lỗi và sự cố. Mình rất mong nhận được phản hồi và góp ý từ các bạn tại `nnbaocuong99@gmail.com`.*
