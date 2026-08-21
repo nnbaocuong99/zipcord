@@ -1,7 +1,9 @@
 // content.js — chạy trong "isolated world" trên mọi trang discord.com/channels/*
+// (i18n.js được nạp trước file này nên dùng thẳng dmdT/dmdGetLang được luôn)
+//
 // Nhiệm vụ: nhận lệnh Start/Stop từ popup, lấy token qua content-main.js,
 // quét lịch sử tin nhắn của kênh hiện tại bằng Discord API (đi lùi từ tin
-// nhắn mới nhất về tin nhắn cũ nhất), tìm ảnh/video, rồi nhờ background.js
+// nhắn mới nhất về đến tin nhắn cũ nhất), tìm ảnh/video, rồi nhờ background.js
 // tải xuống đúng file gốc (không qua resize/nén).
 
 const DMD_API_BASE = 'https://discord.com/api/v10';
@@ -15,7 +17,14 @@ const state = {
   downloadsQueued: 0,
   lastMessageId: null,
 };
-let lastStatusText = 'Sẵn sàng.';
+
+let currentLang = 'vi';
+let lastStatusText = dmdT('ready', currentLang);
+
+dmdGetLang().then((l) => {
+  currentLang = l;
+  if (!state.running) lastStatusText = dmdT('ready', currentLang);
+});
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -97,16 +106,16 @@ async function fetchWithRateLimit(url, token) {
 
     if (res.status === 429) {
       const data = await res.json().catch(() => ({}));
-      const wait = (data.retry_after || 1) * 1000 + 300;
-      setStatus(`Đang bị giới hạn tốc độ, chờ ${Math.ceil(wait / 1000)}s...`);
-      await sleep(wait);
+      const waitMs = (data.retry_after || 1) * 1000 + 300;
+      setStatus(dmdT('statusRateLimited', currentLang, { s: Math.ceil(waitMs / 1000) }));
+      await sleep(waitMs);
       continue;
     }
     if (res.status === 401 || res.status === 403) {
-      throw new Error('Token không hợp lệ hoặc đã hết hạn.');
+      throw new Error(dmdT('errorTokenInvalid', currentLang));
     }
     if (!res.ok) {
-      throw new Error(`Discord trả về lỗi ${res.status}`);
+      throw new Error(dmdT('errorApi', currentLang, { code: res.status }));
     }
 
     const remaining = res.headers.get('x-ratelimit-remaining');
@@ -140,13 +149,13 @@ async function runScan(options) {
 
   const loc = parseLocation();
   if (!loc) {
-    setStatus('Không tìm thấy kênh Discord hợp lệ ở tab này.');
+    setStatus(dmdT('statusNoChannel', currentLang));
     return;
   }
 
   const token = await getToken();
   if (!token) {
-    setStatus('Không lấy được token. Xem mục "Nâng cao" trong popup để dán token thủ công.');
+    setStatus(dmdT('statusNoToken', currentLang));
     return;
   }
 
@@ -172,7 +181,7 @@ async function runScan(options) {
   }
 
   showPanel();
-  setStatus(before ? 'Tiếp tục quét từ lần trước...' : 'Đang quét...');
+  setStatus(before ? dmdT('statusResuming', currentLang) : dmdT('statusScanning', currentLang));
 
   const delayMs = options.delayMs || 350;
 
@@ -185,12 +194,12 @@ async function runScan(options) {
     try {
       messages = await fetchWithRateLimit(url, token);
     } catch (err) {
-      setStatus(`Lỗi: ${err.message}`);
+      setStatus(dmdT('statusError', currentLang, { msg: err.message }));
       break;
     }
 
     if (!Array.isArray(messages) || messages.length === 0) {
-      setStatus('Hoàn tất — đã quét đến tin nhắn đầu tiên của kênh.');
+      setStatus(dmdT('statusDone', currentLang));
       break;
     }
 
@@ -213,22 +222,32 @@ async function runScan(options) {
     updatePanel();
 
     if (messages.length < 100) {
-      setStatus('Hoàn tất — đã quét đến tin nhắn đầu tiên của kênh.');
+      setStatus(dmdT('statusDone', currentLang));
       break;
     }
     await sleep(delayMs);
   }
 
   state.running = false;
-  if (state.stopRequested) setStatus('Đã dừng theo yêu cầu.');
+  if (state.stopRequested) setStatus(dmdT('statusStopped', currentLang));
   updatePanel();
 }
 
 // --- Panel nổi hiển thị tiến trình ngay trên trang Discord ---
 let panelEl = null;
 
+function panelLabels() {
+  return {
+    scanned: dmdT('messagesScanned', currentLang),
+    found: dmdT('mediaFound', currentLang),
+    starting: dmdT('statusStarting', currentLang),
+    stop: dmdT('stopBtn', currentLang),
+  };
+}
+
 function showPanel() {
   if (panelEl) return;
+  const t = panelLabels();
   panelEl = document.createElement('div');
   panelEl.id = 'dmd-panel';
   panelEl.innerHTML = `
@@ -242,10 +261,10 @@ function showPanel() {
       #dmd-panel button:hover{background:#a12828}
     </style>
     <div class="dmd-t">📥 Discord Media Downloader</div>
-    <div class="dmd-r"><span>Tin nhắn đã quét</span><b id="dmd-scanned">0</b></div>
-    <div class="dmd-r"><span>Media tìm thấy</span><b id="dmd-found">0</b></div>
-    <div class="dmd-s" id="dmd-status">Đang khởi động...</div>
-    <button id="dmd-stop">Dừng quét</button>
+    <div class="dmd-r"><span class="dmd-l-scanned">${t.scanned}</span><b id="dmd-scanned">0</b></div>
+    <div class="dmd-r"><span class="dmd-l-found">${t.found}</span><b id="dmd-found">0</b></div>
+    <div class="dmd-s" id="dmd-status">${t.starting}</div>
+    <button id="dmd-stop">${t.stop}</button>
   `;
   document.body.appendChild(panelEl);
   panelEl.querySelector('#dmd-stop').addEventListener('click', () => {
@@ -257,6 +276,14 @@ function updatePanel() {
   if (!panelEl) return;
   panelEl.querySelector('#dmd-scanned').textContent = state.messagesScanned;
   panelEl.querySelector('#dmd-found').textContent = state.mediaFound;
+}
+
+function refreshPanelLabels() {
+  if (!panelEl) return;
+  const t = panelLabels();
+  panelEl.querySelector('.dmd-l-scanned').textContent = t.scanned;
+  panelEl.querySelector('.dmd-l-found').textContent = t.found;
+  panelEl.querySelector('#dmd-stop').textContent = t.stop;
 }
 
 function setStatus(text) {
@@ -273,6 +300,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendResponse({ ok: true });
   } else if (msg.action === 'DMD_STOP') {
     state.stopRequested = true;
+    sendResponse({ ok: true });
+  } else if (msg.action === 'DMD_SET_LANG') {
+    currentLang = msg.lang;
+    if (!state.running) lastStatusText = dmdT('ready', currentLang);
+    refreshPanelLabels();
     sendResponse({ ok: true });
   } else if (msg.action === 'DMD_STATUS') {
     const loc = parseLocation();

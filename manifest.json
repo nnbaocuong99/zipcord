@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Discord Channel Media Downloader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Quét và tải toàn bộ ảnh/video của một kênh Discord, giữ nguyên chất lượng gốc.",
   "permissions": ["downloads", "storage"],
   "host_permissions": [
@@ -35,7 +35,7 @@
     },
     {
       "matches": ["https://discord.com/channels/*"],
-      "js": ["content.js"],
+      "js": ["i18n.js", "content.js"],
       "run_at": "document_idle"
     }
   ]
